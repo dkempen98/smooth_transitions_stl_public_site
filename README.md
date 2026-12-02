@@ -36,7 +36,10 @@ python3 -m http.server 8765 -d site
   - The contact email is `info@smoothtransitionsstl.com` on every page.
   - The FAQ page is hardcoded from `tools/faqs.json`. These are the 8 generic corporate FAQs from St. Louis's own rows, which were soft-deleted in the app on 2026-04-24, so the live page is empty.
   - A "Review us on Google" button links to `https://share.google/meNI6GibpN21GoWT6`. It appears in the footer of every page, in a "Worked With Us?" block on the home page, and under the email on the contact page.
-  - The Our Services dropdown is flat: Services Scope and its 8 services are all top-level items. The dropdown is anchored right so long labels fit.
+  - The Our Services dropdown is flat: the 8 services are all top-level items. The dropdown is anchored right so long labels fit.
+  - The empty "Services Scope Overview" page (`5-cost-plus-services`) is removed, along with every link to it.
+  - Breadcrumbs are removed from every page.
+  - Service descriptions no longer start with "Title - ", because the title is already on the header image.
   - On service pages, the Services Scope sidebar is always expanded. Each service is a basic button, and the current page is highlighted. Mobile gets the same buttons.
   - The contact form submits nothing. "Draft Email" opens the visitor's own email app with a `mailto:` draft to the contact email. The draft has a subject plus the message, name, phone, email, timing and service.
   - The contact map is a keyless Google Maps embed. The original JavaScript map needed a domain-restricted API key.

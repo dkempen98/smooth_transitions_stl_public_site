@@ -132,7 +132,7 @@ def customize(html):
                   lambda m: '<hr><div style="text-align:center;margin:10px 0 30px"><h2>Worked With Us?<br><small>'
                             'We would love to hear about your experience</small></h2>' + review_button() + '</div>' + m.group(1),
                   html, count=1)
-    return services_sidebar(contact_mailto(html))
+    return trim_services(services_sidebar(contact_mailto(html)))
 
 SVC_CSS = ('<style>ul li.svc-heading,ul li.svc-buttons{list-style:none;margin-left:0}'
            'ul li.svc-heading{padding:0 0 10px;font-size:16px;color:#1a2d2a}'
@@ -150,7 +150,7 @@ def services_sidebar(html):
     links = re.findall(r'<a href="([^"]+)"[^>]*><div[^>]*>(.*?)</div></a>', m.group(0), flags=re.S)
     current = "/" + CURRENT_PAGE.strip("/")
     btns = "".join(f'<a class="svc-btn{" is-current" if h.rstrip("/") == current else ""}" href="{h}">{t.strip()}</a>'
-                   for h, t in links)
+                   for h, t in links if OVERVIEW not in h)
     block = f'<li class="svc-heading"><strong>Services Scope</strong></li><li class="svc-buttons">{btns}</li>'
     html = html[:m.start()] + block + html[m.end():]
     # the mobile side-nav only had a single "Services Scope" link; give it the same buttons
@@ -158,10 +158,19 @@ def services_sidebar(html):
                   lambda mm: mm.group(1) + block, html)
     return html.replace("</head>", SVC_CSS + "\n</head>", 1)
 
+OVERVIEW = "/5-cost-plus-services"  # empty "Services Scope Overview" page, dropped from the site
+
+def trim_services(html):
+    """Drop links to the overview page, breadcrumbs, and the "<u>Title</u> - " lead-in on service descriptions."""
+    html = re.sub(r'<h4><a href="[^"]*' + OVERVIEW + r'">([^<]*)</a></h4>', r'<h4>\1</h4>', html)
+    html = re.sub(r'<section class="breadcrumps-container">.*?</section>\s*', "", html, flags=re.S)
+    html = re.sub(r'(<div class="medium-9 large-8 columns solutions-detail">\s*(?:<p>)?)\s*<u>[^<]*</u>\s*-\s*', r'\1', html)
+    return html
+
 def flatten_services(html):
     """Lift the Services Scope sub-menu items up to the top level of Our Services."""
     def lift(m):
-        top = f'<li><a href="{m.group(1)}">{m.group(2)}</a></li>\n'
+        top = "" if OVERVIEW in m.group(1) else f'<li><a href="{m.group(1)}">{m.group(2)}</a></li>\n'
         subs = re.findall(r'<li class="sub-service-\d+"><a\s+href="([^"]+)"[^>]*>\s*(.*?)</a></li>', m.group(3), flags=re.S)
         return top + "".join(f'<li><a href="{h}">{t.strip()}</a></li>\n' for h, t in subs)
     return re.sub(r'<li class="has-dropdown">\s*<a\s+href="(/services/[^"]+)">([^<]+)</a>\s*'
@@ -209,6 +218,8 @@ if os.path.isdir(SITE):
     shutil.rmtree(SITE)
 os.makedirs(SITE)
 for name in sorted(os.listdir(PAGES)):
+    if OVERVIEW.strip("/") in name:
+        continue
     out = os.path.join(SITE, page_out(name))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     CURRENT_PAGE = os.path.dirname(page_out(name))
