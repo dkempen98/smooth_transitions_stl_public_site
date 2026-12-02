@@ -99,7 +99,9 @@ G_ICON = ('<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><p
 REVIEW_CSS = ('<style>.google-review-btn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1a2d2a;'
               'border:2px solid #18b89e;border-radius:4px;padding:10px 18px;font-weight:600;font-size:15px;line-height:1;'
               'text-decoration:none;transition:background .15s,color .15s}.google-review-btn:hover,.google-review-btn:focus{'
-              'background:#18b89e;color:#fff}.google-review-wrap{margin:14px 0 0}</style>')
+              'background:#18b89e;color:#fff}.google-review-wrap{margin:14px 0 0}'
+              '@media only screen and (min-width:40.063em){.top-bar-section li.has-dropdown:has(>a[href="/services"])>.dropdown'
+              '{left:auto;right:0}}</style>')
 
 def review_button(extra_style=""):
     return (f'<div class="google-review-wrap"{extra_style}><a class="google-review-btn" href="{REVIEW_URL}" '
@@ -124,6 +126,59 @@ def customize(html):
     items = "".join(f'<div class="set"><a href="javascript:void(0)">{f["q"]}<i class="fa fa-plus"></i></a>'
                     f'<div class="content"><p>{f["a"]}</p></div></div>\n' for f in FAQS)
     html = re.sub(r'(<div class="accordion-container">)\s*(</div>)', lambda m: m.group(1) + "\n" + items + m.group(2), html)
+    html = flatten_services(html)
+    # home page review prompt
+    html = re.sub(r'(\s*<div id="searchForm")',
+                  lambda m: '<hr><div style="text-align:center;margin:10px 0 30px"><h2>Worked With Us?<br><small>'
+                            'We would love to hear about your experience</small></h2>' + review_button() + '</div>' + m.group(1),
+                  html, count=1)
+    return contact_mailto(html)
+
+def flatten_services(html):
+    """Lift the Services Scope sub-menu items up to the top level of Our Services."""
+    def lift(m):
+        top = f'<li><a href="{m.group(1)}">{m.group(2)}</a></li>\n'
+        subs = re.findall(r'<li class="sub-service-\d+"><a\s+href="([^"]+)"[^>]*>\s*(.*?)</a></li>', m.group(3), flags=re.S)
+        return top + "".join(f'<li><a href="{h}">{t.strip()}</a></li>\n' for h, t in subs)
+    return re.sub(r'<li class="has-dropdown">\s*<a\s+href="(/services/[^"]+)">([^<]+)</a>\s*'
+                  r'<ul class="dropdown" style="margin-top:0px;">(.*?)</ul>\s*</li>', lift, html, flags=re.S)
+
+MAILTO_JS = """<script>
+function contactSubmit() {
+    var v = function (id) { return (document.getElementById(id).value || '').trim(); };
+    var name = v('full_name');
+    var lines = [
+        v('message'), '',
+        'Name: ' + name,
+        'Phone: ' + v('home_phone'),
+        'Email: ' + v('email'),
+        'Timing: ' + (v('timing') || 'Not specified'),
+        'Service: ' + (v('service') || 'Not specified')
+    ];
+    var subject = 'Website inquiry' + (name ? ' from ' + name : '');
+    window.location.href = 'mailto:%s?subject=' + encodeURIComponent(subject) +
+        '&body=' + encodeURIComponent(lines.join('\\n'));
+}
+</script>""" % EMAIL
+
+MAP_IFRAME = ('<iframe title="Map" src="https://www.google.com/maps?q=7340+La+Veta+Ave,+Richmond+Heights,+MO+63117&amp;output=embed" '
+              'style="border:0;width:100%;height:400px" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>')
+
+def contact_mailto(html):
+    if 'id="catwebformbutton"' not in html:
+        return html
+    html = re.sub(r'<script type="text/javascript">\s*//&lt;!\[CDATA\[.*?function contactSubmit.*?</script>', lambda m: MAILTO_JS, html, flags=re.S)
+    html = re.sub(r'<input type="hidden" name="_token"[^>]*>', "", html)
+    html = html.replace("You can also use the form below to send us a message through the website.",
+                        "Or fill out the form below and we will open a ready-to-send email in your email app.")
+    html = re.sub(r'placeholder="Please tell us about your specific needs\.[^"]*"',
+                  'placeholder="Please tell us about your specific needs."', html)
+    html = html.replace('value="Contact Me" id="catwebformbutton" onclick="contactSubmit(this)"',
+                        'value="Draft Email" id="catwebformbutton" onclick="contactSubmit()"')
+    # keyless map embed (the original JS map needs a domain-restricted API key)
+    html = re.sub(r'<div id="map">\s*</div>', MAP_IFRAME, html)
+    html = re.sub(r'<script>\s*// Initialize and add the map.*?</script>\s*<script async defer src="https://maps\.googleapis\.com[^"]*">\s*</script>',
+                  "", html, flags=re.S)
     return html
 
 if os.path.isdir(SITE):
