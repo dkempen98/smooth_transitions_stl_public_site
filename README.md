@@ -27,6 +27,10 @@ Pages use clean URLs (`/about/`) with root-relative links, so serve `site/` at a
 python3 -m http.server 8765 -d site
 ```
 
+## Shared preview (Docker)
+
+`docker compose up -d` serves `site/` from nginx (container `st_stl_public`) on `127.0.0.1:8894`. Drew's `st-drewlocal` Cloudflare tunnel (`~/.cloudflared/config-st-drewlocal.yml`) exposes it publicly at https://st-stl-public.drewssandboxenv.com. `site/` is mounted read-only, so a rebuild goes live immediately.
+
 ## What was changed from the live pages
 
 - Removed: the CSRF meta tag, IE<9 shims, the Cloudflare email-decode script, embedly, the Zoho float-button widget (it threw errors), the empty custom-content form on the home page, and favicon links that 404 on the app.
