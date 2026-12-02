@@ -31,7 +31,11 @@ python3 -m http.server 8765 -d site
 
 - Removed: the CSRF meta tag, IE<9 shims, the Cloudflare email-decode script, embedly, the Zoho float-button widget (it threw errors), the empty custom-content form on the home page, and favicon links that 404 on the app.
 - Cloudflare-obfuscated emails are decoded into plain `mailto:` links.
-- "My Portal" points to `https://smoothtransitions.com/my-portal`. The source had the dev host, so confirm this URL before going live.
+- Client feedback (in `customize()` in `tools/build.py`):
+  - The Marketing & Sales, Other - Non-billable and Other - Billable service categories, My Portal, and Beth's Blog are removed.
+  - The contact email is `info@smoothtransitionsstl.com` on every page.
+  - The FAQ page is hardcoded from `tools/faqs.json`. These are the 8 generic corporate FAQs from St. Louis's own rows, which were soft-deleted in the app on 2026-04-24, so the live page is empty.
+  - A "Review us on Google" button links to `https://share.google/meNI6GibpN21GoWT6`. It sits in the footer of every page and under the email on the contact page.
 - Links that redirect or 404 on the app are repointed: `/staff/289` → Beth's staff page, the services category header → `/services/`, and `/page/...` → home.
 - Fonts still load from Adobe Typekit (`use.typekit.net/rfa8roa.css`). The kit may be domain-restricted, so add the new host to the kit or self-host the fonts.
 

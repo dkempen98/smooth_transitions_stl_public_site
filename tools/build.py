@@ -1,5 +1,5 @@
 """Freeze the crawled location-26 pages into a static site with local assets."""
-import os, re, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 from urllib.parse import urljoin, urlparse
 
 RAW, SITE = sys.argv[1], sys.argv[2]
@@ -87,6 +87,43 @@ def freeze(html):
     html = html.replace('href="/staff/289"', 'href="/us/mo/st-louis/staff/beth-shapard/"')
     html = html.replace('href="/services/Smooth_Transitions_of_St._Louis_LLC/"', 'href="/services/"')
     html = html.replace('href="/page/Smooth_Transitions_of_St._Louis_LLC"', 'href="/"')
+    return customize(html)
+
+EMAIL = "info@smoothtransitionsstl.com"
+REVIEW_URL = "https://share.google/meNI6GibpN21GoWT6"
+FAQS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "faqs.json")))
+G_ICON = ('<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/>'
+          '<path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/>'
+          '<path fill="#FBBC05" d="M10.5 28.8c-.5-1.5-.8-3.1-.8-4.8s.3-3.3.8-4.8l-7.8-6C1 16.5 0 20.1 0 24s1 7.5 2.7 10.8l7.8-6z"/>'
+          '<path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.7l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>')
+REVIEW_CSS = ('<style>.google-review-btn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1a2d2a;'
+              'border:2px solid #18b89e;border-radius:4px;padding:10px 18px;font-weight:600;font-size:15px;line-height:1;'
+              'text-decoration:none;transition:background .15s,color .15s}.google-review-btn:hover,.google-review-btn:focus{'
+              'background:#18b89e;color:#fff}.google-review-wrap{margin:14px 0 0}</style>')
+
+def review_button(extra_style=""):
+    return (f'<div class="google-review-wrap"{extra_style}><a class="google-review-btn" href="{REVIEW_URL}" '
+            f'target="_blank" rel="noopener">{G_ICON}<span>Review us on Google</span></a></div>')
+
+def customize(html):
+    # nav: drop internal service categories, My Portal, Beth's Blog
+    for label in ("Marketing &amp; Sales", "Other - Non-billable", "Other - Billable"):
+        html = re.sub(r'<li class="">\s*<a\s+href="/services/">' + label + r'</a>\s*</li>\s*', "", html)
+    html = re.sub(r'<li><a href="[^"]*my-portal"[^>]*>.*?</a></li>\s*', "", html, flags=re.S)
+    html = re.sub(r'<a href="[^"]*my-portal"[^>]*>My Portal</a>', "", html)
+    html = re.sub(r'<li><a href="https://bethsblog\.dream\.press"\s*>Beth&#039;s Blog</a>\s*</li>', "", html)
+    # contact email everywhere
+    html = re.sub(r"cshapard@smoothtransitions\.com", EMAIL, html)
+    # Google review button: footer on every page, and under the contact details
+    html = html.replace("</head>", REVIEW_CSS + "\n</head>", 1)
+    html = re.sub(r'(<div class="social-icons">.*?</div>)', lambda m: m.group(1) + review_button(' style="text-align:right"'),
+                  html, count=1, flags=re.S)
+    html = re.sub(r'(<a href="mailto:' + re.escape(EMAIL) + r'" target="_blank"[^>]*>.*?</a>)',
+                  lambda m: m.group(1) + review_button(), html, count=1, flags=re.S)
+    # FAQs: hardcode the generic corporate set (STL's own rows were removed in the app)
+    items = "".join(f'<div class="set"><a href="javascript:void(0)">{f["q"]}<i class="fa fa-plus"></i></a>'
+                    f'<div class="content"><p>{f["a"]}</p></div></div>\n' for f in FAQS)
+    html = re.sub(r'(<div class="accordion-container">)\s*(</div>)', lambda m: m.group(1) + "\n" + items + m.group(2), html)
     return html
 
 if os.path.isdir(SITE):
