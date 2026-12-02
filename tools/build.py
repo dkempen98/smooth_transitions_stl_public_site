@@ -132,7 +132,31 @@ def customize(html):
                   lambda m: '<hr><div style="text-align:center;margin:10px 0 30px"><h2>Worked With Us?<br><small>'
                             'We would love to hear about your experience</small></h2>' + review_button() + '</div>' + m.group(1),
                   html, count=1)
-    return contact_mailto(html)
+    return services_sidebar(contact_mailto(html))
+
+SVC_CSS = ('<style>ul li.svc-heading,ul li.svc-buttons{list-style:none;margin-left:0}'
+           'ul li.svc-heading{padding:0 0 10px;font-size:16px;color:#1a2d2a}'
+           'ul li.svc-buttons a.svc-btn.svc-btn{display:block;margin:0 0 8px;padding:10px 14px;border:1px solid #18b89e;'
+           'border-radius:4px;background:#fff;color:#1a2d2a;font-size:14px;line-height:1.3;text-decoration:none;'
+           'transition:background .15s,color .15s}'
+           'ul li.svc-buttons a.svc-btn.svc-btn:hover,ul li.svc-buttons a.svc-btn.svc-btn:focus,'
+           'ul li.svc-buttons a.svc-btn.is-current{background:#18b89e;color:#fff}</style>')
+
+def services_sidebar(html):
+    """Service pages: replace the collapsible Services Scope list with always-visible button links."""
+    m = re.search(r'<li class="accordion-navigation">.*?</ul>\s*</div>\s*</li>', html, flags=re.S)
+    if not m:
+        return html
+    links = re.findall(r'<a href="([^"]+)"[^>]*><div[^>]*>(.*?)</div></a>', m.group(0), flags=re.S)
+    current = "/" + CURRENT_PAGE.strip("/")
+    btns = "".join(f'<a class="svc-btn{" is-current" if h.rstrip("/") == current else ""}" href="{h}">{t.strip()}</a>'
+                   for h, t in links)
+    block = f'<li class="svc-heading"><strong>Services Scope</strong></li><li class="svc-buttons">{btns}</li>'
+    html = html[:m.start()] + block + html[m.end():]
+    # the mobile side-nav only had a single "Services Scope" link; give it the same buttons
+    html = re.sub(r'(<ul class="side-nav">)\s*<li><a href="/services/[^"]+">Services Scope</a></li>',
+                  lambda mm: mm.group(1) + block, html)
+    return html.replace("</head>", SVC_CSS + "\n</head>", 1)
 
 def flatten_services(html):
     """Lift the Services Scope sub-menu items up to the top level of Our Services."""
@@ -187,6 +211,7 @@ os.makedirs(SITE)
 for name in sorted(os.listdir(PAGES)):
     out = os.path.join(SITE, page_out(name))
     os.makedirs(os.path.dirname(out), exist_ok=True)
+    CURRENT_PAGE = os.path.dirname(page_out(name))
     open(out, "w").write(freeze(open(os.path.join(PAGES, name)).read()))
     print("page", page_out(name))
 print(len(fetched), "assets")
