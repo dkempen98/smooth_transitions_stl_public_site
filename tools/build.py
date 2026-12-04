@@ -117,7 +117,8 @@ def customize(html):
     html = re.sub(r'<a href="[^"]*my-portal"[^>]*>My Portal</a>', "", html)
     html = re.sub(r'<li><a href="https://bethsblog\.dream\.press"\s*>Beth&#039;s Blog</a>\s*</li>', "", html)
     # contact email everywhere
-    html = re.sub(r"cshapard@smoothtransitions\.com", EMAIL, html)
+    html = re.sub(r"(cshapard|support)@smoothtransitions\.com", EMAIL, html)
+    html = re.sub(r"bshapard@smoothtransitions\.com", "beth@smoothtransitionsstl.com", html)
     # Google review button: footer on every page, and under the contact details
     html = html.replace("</head>", REVIEW_CSS + "\n</head>", 1)
     html = re.sub(r'(<div class="social-icons">.*?</div>)', lambda m: m.group(1) + review_button(' style="text-align:right"'),

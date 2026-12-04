@@ -47,7 +47,7 @@ All links and asset paths are relative, so the site works both at `dkempen98.git
 - Cloudflare-obfuscated emails are decoded into plain `mailto:` links.
 - Client feedback (in `customize()` in `tools/build.py`):
   - The Marketing & Sales, Other - Non-billable and Other - Billable service categories, My Portal, and Beth's Blog are removed.
-  - The contact email is `info@smoothtransitionsstl.com` on every page.
+  - Contact emails: the old cshapard@ and support@smoothtransitions.com addresses become `info@smoothtransitionsstl.com`, and bshapard@smoothtransitions.com becomes `beth@smoothtransitionsstl.com`.
   - The FAQ page is hardcoded from `tools/faqs.json`. These are the 8 generic corporate FAQs from St. Louis's own rows, which were soft-deleted in the app on 2026-04-24, so the live page is empty.
   - A "Review us on Google" button links to `https://share.google/meNI6GibpN21GoWT6`. It appears in the footer of every page, in a "Worked With Us?" block on the home page, and under the email on the contact page.
   - The Our Services dropdown is flat: the 8 services are all top-level items. The dropdown is anchored right so long labels fit.
