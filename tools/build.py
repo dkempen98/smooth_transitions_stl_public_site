@@ -135,9 +135,10 @@ def customize(html):
                   lambda m: '<hr><div style="text-align:center;margin:10px 0 30px"><h2>Worked With Us?<br><small>'
                             'We would love to hear about your experience</small></h2>' + review_button() + '</div>' + m.group(1),
                   html, count=1)
-    return services_index(locations_page(locations_no_map(trim_services(services_sidebar(contact_mailto(html))))))
+    return locations_page(locations_no_map(trim_services(services_sidebar(contact_mailto(html)))))
 
 SVC_CSS = ('<style>ul li.svc-heading,ul li.svc-buttons{list-style:none;margin-left:0}'
+           '.solutions-detail{margin-bottom:24px}'
            'ul li.svc-heading{padding:0 0 10px;font-size:16px;color:#1a2d2a}'
            'ul li.svc-buttons a.svc-btn.svc-btn{display:block;margin:0 0 8px;padding:10px 14px;border:1px solid #18b89e;'
            'border-radius:4px;background:#fff;color:#1a2d2a;font-size:14px;line-height:1.3;text-decoration:none;'
@@ -186,22 +187,6 @@ def locations_no_map(html):
     assert (n1, n2, n3, n4) == (1, 1, 1, 1), (n1, n2, n3, n4)
     return re.sub(r'\s*onclick="locationClick\(\d+\)"', "", html)
 
-
-def services_index(html):
-    """Our Services page: show the services as the same heading + button list used in the service-page sidebar."""
-    if CURRENT_PAGE != "services":
-        return html
-    m = re.search(r'<section class="main">.*?<div class="service-item">(.*?)</div>.*?</section>', html, flags=re.S)
-    assert m, "services page: service-item block not found"
-    links = re.findall(r'<a href="(/services/[^"]+)">\s*([^<]+?)\s*</a>', m.group(1))
-    assert links, "services page: no service links found"
-    btns = "\n".join(f'<a class="svc-btn" href="{h}">{t}</a>' for h, t in links)
-    section = ('<section class="main"><div class="row"><div class="medium-4 columns" style="padding-top:20px;padding-bottom:40px">'
-               '<ul class="side-nav">'
-               '<li class="svc-heading"><strong>Services Scope</strong></li>'
-               f'<li class="svc-buttons">\n{btns}\n</li></ul></div></div></section>')
-    html = html[:m.start()] + section + html[m.end():]
-    return html.replace("</head>", SVC_CSS + "\n</head>", 1)
 
 def services_sidebar(html):
     """Service pages: replace the collapsible Services Scope list with always-visible button links."""
@@ -325,6 +310,63 @@ for name in sorted(os.listdir(PAGES)):
     CURRENT_PAGE = os.path.dirname(page_out(name))
     open(out, "w").write(freeze(open(os.path.join(PAGES, name)).read()))
     print("page", page_out(name))
+
+# One services page: all five descriptions in site/services/index.html, switched client-side (no reload).
+SERVICE_IDS = {"the-move": "the-move", "clean-out": "the-family", "the-sale": "the-sale",
+               "the-donation": "the-donation", "the-disposal": "the-disposal"}
+SERVICES_JS = """<script>
+(function () {
+  var panels = [].slice.call(document.querySelectorAll('.svc-panel'));
+  var buttons = [].slice.call(document.querySelectorAll('.svc-btn[data-service]'));
+  var title = document.getElementById('svc-title');
+  function show(id, updateUrl) {
+    var panel = panels.filter(function (p) { return p.getAttribute('data-service') === id; })[0] || panels[0];
+    id = panel.getAttribute('data-service');
+    panels.forEach(function (p) { p.hidden = p !== panel; });
+    buttons.forEach(function (b) {
+      var on = b.getAttribute('data-service') === id;
+      b.classList.toggle('is-current', on);
+      if (on) { b.setAttribute('aria-current', 'page'); } else { b.removeAttribute('aria-current'); }
+    });
+    title.textContent = panel.getAttribute('data-title');
+    if (updateUrl) { history.replaceState(null, '', '#' + id); }
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function (e) { e.preventDefault(); show(b.getAttribute('data-service'), true); });
+  });
+  window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+  show(location.hash.slice(1));
+})();
+</script>"""
+
+def single_services_page():
+    base = os.path.join(SITE, SVC_BASE.strip("/"))
+    descs = []
+    for slug, sid in SERVICE_IDS.items():
+        html = open(os.path.join(base, slug, "index.html")).read()
+        name = re.search(r"<h1>\s*(.*?)\s*</h1>", html, flags=re.S).group(1)
+        body = re.search(DETAIL_RE, html, flags=re.S).group(2).strip()
+        descs.append((slug, sid, name, body))
+    page = open(os.path.join(base, "the-move", "index.html")).read()
+    first = descs[0]
+    page = re.sub(r"<h1>\s*.*?\s*</h1>", f'<h1 id="svc-title">{first[2]}</h1>', page, count=1, flags=re.S)
+    panels = "\n".join(f'<div class="svc-panel" data-service="{sid}" data-title="{name}"{"" if sid == first[1] else " hidden"}>{body}</div>'
+                       for _, sid, name, body in descs)
+    page, n = re.subn(DETAIL_RE, lambda m: m.group(1) + panels + m.group(3), page, count=1, flags=re.S)
+    assert n == 1
+    def btn(m):
+        slug = m.group(1).rstrip("/").rsplit("/", 1)[-1]
+        sid = SERVICE_IDS[slug]
+        cur = " is-current" if sid == first[1] else ""
+        return f'<a class="svc-btn{cur}" href="#{sid}" data-service="{sid}">'
+    page, n = re.subn(r'<a class="svc-btn[^"]*" href="(' + re.escape(SVC_BASE) + r'[^"]+)">', btn, page)
+    assert n == 2 * len(descs), n
+    page = page.replace("</body>", SERVICES_JS + "\n</body>", 1)
+    open(os.path.join(SITE, "services", "index.html"), "w").write(page)
+    shutil.rmtree(base)
+
+CURRENT_PAGE = "services"
+single_services_page()
 
 # Make every root-relative URL ("/x") relative to the file that uses it, so the site works at any base
 # path (e.g. user.github.io/repo/) as well as at a domain root.
