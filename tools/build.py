@@ -69,6 +69,8 @@ def freeze(html):
                   lambda m: cf_decode(m.group(1)), html)
     html = re.sub(r'href="/cdn-cgi/l/email-protection#([0-9a-f]+)"',
                   lambda m: f'href="mailto:{cf_decode(m.group(1))}"', html)
+    html = re.sub(r'<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="([0-9a-f]+)">.*?</a>',
+                  lambda m: f'<a href="mailto:{cf_decode(m.group(1))}">{cf_decode(m.group(1))}</a>', html)
     html = html.replace(APP + "/my-portal", PORTAL)
     # assets
     def asset(m):
@@ -278,4 +280,30 @@ for name in sorted(os.listdir(PAGES)):
     CURRENT_PAGE = os.path.dirname(page_out(name))
     open(out, "w").write(freeze(open(os.path.join(PAGES, name)).read()))
     print("page", page_out(name))
+
+# Make every root-relative URL ("/x") relative to the file that uses it, so the site works at any base
+# path (e.g. user.github.io/repo/) as well as at a domain root.
+def rel_url(target, from_dir):
+    path, sep, rest = re.match(r"([^?#]*)([?#]?)(.*)", target).groups()
+    abs_path = os.path.join(SITE, path.lstrip("/"))
+    rel = os.path.relpath(abs_path, from_dir)
+    if os.path.isdir(abs_path):
+        rel = "./" if rel == "." else rel + "/"
+    return rel + sep + rest
+
+for root, _, files in os.walk(SITE):
+    for f in files:
+        fp = os.path.join(root, f)
+        if f.endswith(".html"):
+            text = open(fp).read()
+            text = re.sub(r'\b(href|src|action|data-src|poster)=(["\'])(/(?!/)[^"\']*)\2',
+                          lambda m: f"{m.group(1)}={m.group(2)}{rel_url(m.group(3), root)}{m.group(2)}", text)
+        elif f.endswith(".css"):
+            text = open(fp, errors="replace").read()
+        else:
+            continue
+        text = re.sub(r"url\(\s*(['\"]?)(/(?!/)[^'\")]+)\1\s*\)",
+                      lambda m: f"url({m.group(1)}{rel_url(m.group(2), root)}{m.group(1)})", text)
+        open(fp, "w").write(text)
+
 print(len(fetched), "assets")

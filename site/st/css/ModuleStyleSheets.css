@@ -120,11 +120,11 @@ table.webform td {
 }
 
 /*.system-message {
-	background: #f9f9f9 url(/CatalystImages/ok.png) no-repeat 29px 18px;	
+	background: #f9f9f9 url(../../CatalystImages/ok.png) no-repeat 29px 18px;	
 }
 
 .system-error-message {
-	background: #f9f9f9 url(/CatalystImages/error.png) no-repeat 26px 26px;
+	background: #f9f9f9 url(../../CatalystImages/error.png) no-repeat 26px 26px;
 }*/
 
 .system-message h1, .system-error-message h1 {
@@ -1533,7 +1533,7 @@ table.affiliate-stats td.var {
 }
 
 .browse-panel h5 {
-	background: #eee url(/CatalystImages/shop_bg-browse-panel.png) repeat-x;
+	background: #eee url(../../CatalystImages/shop_bg-browse-panel.png) repeat-x;
 	border-bottom: 1px solid #d7d7d7;
 	font-size: 14px;
 	margin: 0;
