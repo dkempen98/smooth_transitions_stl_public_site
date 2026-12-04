@@ -18,15 +18,16 @@ site/                     deployable static root (serve this directory)
 tools/crawl.py            crawls the live public site with the location cookie set
 tools/build.py            freezes the crawled pages into site/
 tools/tidy_html.py        whitespace-only formatter run at the end of the build (one block tag per line, 2-space indent)
-tools/include.py          stamps partials/footer.html into every page (also run by the Pages deploy)
-partials/footer.html      the shared footer; edit this, not the footers in site/
+tools/include.py          stamps the shared partials into every page (also run by the Pages deploy)
+partials/header.html      the shared header: contact bar, logo, main navigation
+partials/footer.html      the shared footer
 ```
 
 Pages use clean URLs (`about/`). The build makes every link and asset path relative, so `site/` works at a domain root or under a subpath.
 
-## Editing the footer
+## Editing the header and footer
 
-The footer lives in one file, `partials/footer.html`. Write internal links root-relative (`/about/`). To see a change locally, run:
+The header (contact bar, logo and navigation) and the footer each live in one file, `partials/header.html` and `partials/footer.html`. Don't edit them inside the pages in `site/`. Write internal links root-relative (`/about/`). To see a change locally, run:
 
 ```bash
 python3 tools/include.py

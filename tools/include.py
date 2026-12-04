@@ -1,8 +1,8 @@
 """Stamp shared partials into every page under site/.
 
-partials/footer.html replaces each page's <footer>...</footer>. Internal links in the partial are written
-root-relative ("/about/") and rewritten relative to each page, so the site keeps working under any base
-path. Safe to run repeatedly.
+partials/header.html and partials/footer.html replace each page's <header>...</header> and
+<footer>...</footer>. Internal links in the partials are written root-relative ("/about/") and
+rewritten relative to each page, so the site keeps working under any base path. Safe to run repeatedly.
 
     python3 tools/include.py            # from the repo root
 """
@@ -16,7 +16,10 @@ SITE = os.path.join(ROOT, "site")
 sys.path.insert(0, HERE)
 from tidy_html import tidy  # noqa: E402
 
-PARTIALS = {"footer": re.compile(r"<footer>.*?</footer>", re.S)}
+PARTIALS = {
+    "header": re.compile(r"<header>.*?</header>", re.S),
+    "footer": re.compile(r"<footer>.*?</footer>", re.S),
+}
 
 
 def load(name):

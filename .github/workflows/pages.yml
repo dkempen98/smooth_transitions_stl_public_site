@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Apply shared partials (footer)
+      - name: Apply shared partials (header, footer)
         run: python3 tools/include.py
       - uses: actions/upload-pages-artifact@v3
         with:
