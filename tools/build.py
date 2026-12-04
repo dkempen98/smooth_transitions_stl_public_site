@@ -344,4 +344,8 @@ for root, _, files in os.walk(SITE):
             text = tidy(open(fp).read())
             open(fp, "w").write(text)
 
+# shared partials (partials/footer.html) win over whatever the crawled page had
+import include
+include.main()
+
 print(len(fetched), "assets")
