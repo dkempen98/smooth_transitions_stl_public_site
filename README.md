@@ -44,6 +44,8 @@ python3 -m http.server 8765 -d site
   - The empty "Services Scope Overview" page (`5-cost-plus-services`) is removed, along with every link to it.
   - Breadcrumbs are removed from every page.
   - Service descriptions no longer start with "Title - ", because the title is already on the header image.
+  - Five services only: The Move, The Family, The Sale, The Donation and The Disposal. The three "with mover/hauler coordination" pages are dropped. The Donation and The Disposal use the descriptions from their hauler-coordination versions.
+  - The Move: removed its last sentence (third-party mover bookings not included). The Sale: removed "Estimate includes the labor…" and fixed "coordinate" to "coordinated".
   - On service pages, the Services Scope sidebar is always expanded. Each service is a basic button, and the current page is highlighted. Mobile gets the same buttons.
   - The contact form submits nothing. "Draft Email" opens the visitor's own email app with a `mailto:` draft to the contact email. The draft has a subject plus the message, name, phone, email, timing and service.
   - The contact map is a keyless Google Maps embed. The original JavaScript map needed a domain-restricted API key.

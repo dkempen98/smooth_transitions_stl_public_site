@@ -165,6 +165,43 @@ def trim_services(html):
     html = re.sub(r'<h4><a href="[^"]*' + OVERVIEW + r'">([^<]*)</a></h4>', r'<h4>\1</h4>', html)
     html = re.sub(r'<section class="breadcrumps-container">.*?</section>\s*', "", html, flags=re.S)
     html = re.sub(r'(<div class="medium-9 large-8 columns solutions-detail">\s*(?:<p>)?)\s*<u>[^<]*</u>\s*-\s*', r'\1', html)
+    return five_services(html)
+
+# Client wants five services. The "with … coordination" variants are dropped; Donation and Disposal
+# take the description from their hauler-coordination versions.
+SVC_BASE = "/services/Smooth_Transitions_of_St._Louis_LLC/"
+DROPPED = ("full-service-move-clean-out-donations", "the-donation-with-hauler-coordination",
+           "the-disposal-with-hauler-coordination")
+DESC_FROM = {"the-donation": "the-donation-with-hauler-coordination",
+             "the-disposal": "the-disposal-with-hauler-coordination"}
+DETAIL_RE = r'(<div class="medium-9 large-8 columns solutions-detail">)(.*?)(</div>)'
+TEXT_EDITS = {
+    "the-move": [(" All third-party mover bookings, scheduling, coordination, and remuneration IS NOT included in the "
+                  "estimate and will be invoiced to the client directly by a third party.", "")],
+    "the-sale": [(" Estimate includes the labor for STSTL personnel to perform the above services.", ""),
+                 ("to be coordinate and", "to be coordinated and")],
+}
+
+def raw_detail(slug):
+    raw = open(os.path.join(PAGES, "services__Smooth_Transitions_of_St._Louis_LLC__" + slug + ".html")).read()
+    body = re.search(DETAIL_RE, raw, flags=re.S).group(2)
+    return re.sub(r'^(\s*(?:<p>)?)\s*<u>[^<]*</u>\s*-\s*', r'\1', body)
+
+def five_services(html):
+    for slug in DROPPED:
+        href = re.escape(SVC_BASE + slug)
+        html = re.sub(r'<li><a href="' + href + r'">[^<]*</a></li>\n?', "", html)
+        html = re.sub(r'<a class="svc-btn[^"]*" href="' + href + r'">[^<]*</a>', "", html)
+        html = re.sub(r'<br />\s*<a href="' + href + r'">[^<]*</a>', "", html)
+    slug = CURRENT_PAGE.rstrip("/").rsplit("/", 1)[-1]
+    if slug in DESC_FROM:
+        body = raw_detail(DESC_FROM[slug])
+        html = re.sub(DETAIL_RE, lambda m: m.group(1) + body + m.group(3), html, count=1, flags=re.S)
+    for old, new in TEXT_EDITS.get(slug, []):
+        # source text uses double spaces between sentences; match either
+        pat = re.escape(old).replace(r"\ ", r"\s+")
+        html, n = re.subn(pat, new, html)
+        assert n == 1, f"{slug}: expected one match for {old[:40]!r}, got {n}"
     return html
 
 def flatten_services(html):
@@ -214,11 +251,13 @@ def contact_mailto(html):
                   "", html, flags=re.S)
     return html
 
-if os.path.isdir(SITE):
-    shutil.rmtree(SITE)
-os.makedirs(SITE)
+# empty site/ in place (not rmtree) so the Docker bind mount keeps pointing at the same directory
+os.makedirs(SITE, exist_ok=True)
+for entry in os.listdir(SITE):
+    p = os.path.join(SITE, entry)
+    shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
 for name in sorted(os.listdir(PAGES)):
-    if OVERVIEW.strip("/") in name:
+    if OVERVIEW.strip("/") in name or any(name.endswith("__" + d + ".html") for d in DROPPED):
         continue
     out = os.path.join(SITE, page_out(name))
     os.makedirs(os.path.dirname(out), exist_ok=True)
