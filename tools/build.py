@@ -135,7 +135,7 @@ def customize(html):
                   lambda m: '<hr><div style="text-align:center;margin:10px 0 30px"><h2>Worked With Us?<br><small>'
                             'We would love to hear about your experience</small></h2>' + review_button() + '</div>' + m.group(1),
                   html, count=1)
-    return locations_no_map(trim_services(services_sidebar(contact_mailto(html))))
+    return locations_page(locations_no_map(trim_services(services_sidebar(contact_mailto(html)))))
 
 SVC_CSS = ('<style>ul li.svc-heading,ul li.svc-buttons{list-style:none;margin-left:0}'
            'ul li.svc-heading{padding:0 0 10px;font-size:16px;color:#1a2d2a}'
@@ -144,6 +144,33 @@ SVC_CSS = ('<style>ul li.svc-heading,ul li.svc-buttons{list-style:none;margin-le
            'transition:background .15s,color .15s}'
            'ul li.svc-buttons a.svc-btn.svc-btn:hover,ul li.svc-buttons a.svc-btn.svc-btn:focus,'
            'ul li.svc-buttons a.svc-btn.is-current{background:#18b89e;color:#fff}</style>')
+
+
+CORPORATE_LOCATIONS = "https://smoothtransitions.com/locations"
+LOCATIONS_MAIN = f"""<section class="main">
+    <div class="row">
+        <div class="medium-8 medium-centered columns" style="text-align:center;padding:20px 0 40px">
+            <h2>Serving the Greater St. Louis Area</h2>
+            <p>Smooth Transitions of St. Louis LLC is based in Richmond Heights, Missouri and serves families throughout the St. Louis area.</p>
+            <p><span class="fa fa-map-marker"></span> 7340 La Veta Ave, Richmond Heights, MO 63117<br>
+               <a href="tel:3143680285"><span class="fa fa-phone"></span> (314) 368-0285</a><br>
+               <a href="mailto:{EMAIL}"><span class="fa fa-envelope"></span> {EMAIL}</a></p>
+            <hr>
+            <h2>Not in the St. Louis Area?</h2>
+            <p>Smooth Transitions has locations across the country. Visit the Smooth Transitions website to find a location near you.</p>
+            <a class="button radius" href="{CORPORATE_LOCATIONS}" target="_blank" rel="noopener">Find a Location Near You</a>
+        </div>
+    </div>
+</section>"""
+
+def locations_page(html):
+    """Locations page: replace the national directory with the St. Louis service area and a link to the corporate locator."""
+    if CURRENT_PAGE != "locations":
+        return html
+    html, n = re.subn(r'<section class="main">.*?<!--end location section-->.*?</section>', lambda m: LOCATIONS_MAIN,
+                      html, count=1, flags=re.S)
+    assert n == 1
+    return html
 
 def locations_no_map(html):
     """Locations page: drop the Google map (it needed the app's API key) and let the list use the full width."""

@@ -58,7 +58,7 @@ All links and asset paths are relative, so the site works both at `dkempen98.git
   - The Move: removed its last sentence (third-party mover bookings not included). The Sale: removed "Estimate includes the labor…" and fixed "coordinate" to "coordinated".
   - On service pages, the Services Scope sidebar is always expanded. Each service is a basic button, and the current page is highlighted. Mobile gets the same buttons.
   - The contact form submits nothing. "Draft Email" opens the visitor's own email app with a `mailto:` draft to the contact email. The draft has a subject plus the message, name, phone, email, timing and service.
-  - The Locations page has no map. That map needed the old site's Google Maps API key, so the location list now uses the full width.
+  - The Locations page no longer lists every office. It shows the St. Louis service area and contact details, plus a "Find a Location Near You" button linking to https://smoothtransitions.com/locations. The old map, which needed the original site's Google Maps API key, is gone too.
   - The contact map is a keyless Google Maps embed. The original JavaScript map needed a domain-restricted API key.
 - Links that redirect or 404 on the app are repointed: `/staff/289` → Beth's staff page, the services category header → `/services/`, and `/page/...` → home.
 - Fonts still load from Adobe Typekit (`use.typekit.net/rfa8roa.css`). The kit may be domain-restricted, so add the new host to the kit or self-host the fonts.
