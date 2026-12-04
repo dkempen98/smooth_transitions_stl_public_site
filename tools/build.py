@@ -135,7 +135,7 @@ def customize(html):
                   lambda m: '<hr><div style="text-align:center;margin:10px 0 30px"><h2>Worked With Us?<br><small>'
                             'We would love to hear about your experience</small></h2>' + review_button() + '</div>' + m.group(1),
                   html, count=1)
-    return locations_page(locations_no_map(trim_services(services_sidebar(contact_mailto(html)))))
+    return services_index(locations_page(locations_no_map(trim_services(services_sidebar(contact_mailto(html))))))
 
 SVC_CSS = ('<style>ul li.svc-heading,ul li.svc-buttons{list-style:none;margin-left:0}'
            'ul li.svc-heading{padding:0 0 10px;font-size:16px;color:#1a2d2a}'
@@ -185,6 +185,23 @@ def locations_no_map(html):
                        '<div class="medium-12 columns">', html, count=1)
     assert (n1, n2, n3, n4) == (1, 1, 1, 1), (n1, n2, n3, n4)
     return re.sub(r'\s*onclick="locationClick\(\d+\)"', "", html)
+
+
+def services_index(html):
+    """Our Services page: show the services as the same heading + button list used in the service-page sidebar."""
+    if CURRENT_PAGE != "services":
+        return html
+    m = re.search(r'<section class="main">.*?<div class="service-item">(.*?)</div>.*?</section>', html, flags=re.S)
+    assert m, "services page: service-item block not found"
+    links = re.findall(r'<a href="(/services/[^"]+)">\s*([^<]+?)\s*</a>', m.group(1))
+    assert links, "services page: no service links found"
+    btns = "\n".join(f'<a class="svc-btn" href="{h}">{t}</a>' for h, t in links)
+    section = ('<section class="main"><div class="row"><div class="medium-4 columns" style="padding-top:20px;padding-bottom:40px">'
+               '<ul class="side-nav">'
+               '<li class="svc-heading"><strong>Services Scope</strong></li>'
+               f'<li class="svc-buttons">\n{btns}\n</li></ul></div></div></section>')
+    html = html[:m.start()] + section + html[m.end():]
+    return html.replace("</head>", SVC_CSS + "\n</head>", 1)
 
 def services_sidebar(html):
     """Service pages: replace the collapsible Services Scope list with always-visible button links."""
