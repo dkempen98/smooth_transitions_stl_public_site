@@ -193,7 +193,7 @@ def services_sidebar(html):
         return html
     links = re.findall(r'<a href="([^"]+)"[^>]*><div[^>]*>(.*?)</div></a>', m.group(0), flags=re.S)
     current = "/" + CURRENT_PAGE.strip("/")
-    btns = "".join(f'<a class="svc-btn{" is-current" if h.rstrip("/") == current else ""}" href="{h}">{t.strip()}</a>'
+    btns = "\n".join(f'<a class="svc-btn{" is-current" if h.rstrip("/") == current else ""}" href="{h}">{t.strip()}</a>'
                    for h, t in links if OVERVIEW not in h)
     block = f'<li class="svc-heading"><strong>Services Scope</strong></li><li class="svc-buttons">{btns}</li>'
     html = html[:m.start()] + block + html[m.end():]
@@ -333,5 +333,15 @@ for root, _, files in os.walk(SITE):
         text = re.sub(r"url\(\s*(['\"]?)(/(?!/)[^'\")]+)\1\s*\)",
                       lambda m: f"url({m.group(1)}{rel_url(m.group(2), root)}{m.group(1)})", text)
         open(fp, "w").write(text)
+
+# readable output: whitespace-only reformat of every page
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tidy_html import tidy
+for root, _, files in os.walk(SITE):
+    for f in files:
+        if f.endswith(".html"):
+            fp = os.path.join(root, f)
+            text = tidy(open(fp).read())
+            open(fp, "w").write(text)
 
 print(len(fetched), "assets")

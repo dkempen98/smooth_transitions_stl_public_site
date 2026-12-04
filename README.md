@@ -17,6 +17,7 @@ site/                     deployable static root (serve this directory)
   assets/userfiles/       images that were on smoothtransitions.com/userfiles
 tools/crawl.py            crawls the live public site with the location cookie set
 tools/build.py            freezes the crawled pages into site/
+tools/tidy_html.py        whitespace-only formatter run at the end of the build (one block tag per line, 2-space indent)
 ```
 
 Pages use clean URLs (`about/`). The build makes every link and asset path relative, so `site/` works at a domain root or under a subpath.
