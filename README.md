@@ -27,6 +27,16 @@ Pages use clean URLs (`/about/`) with root-relative links, so serve `site/` at a
 python3 -m http.server 8765 -d site
 ```
 
+## Hosting (GitHub Pages)
+
+`.github/workflows/pages.yml` publishes `site/` to GitHub Pages on every push to `main`. One-time setup:
+
+1. Go to repo **Settings → Pages → Build and deployment**, and set **Source** to **GitHub Actions**.
+2. Under **Settings → Pages → Custom domain**, enter the domain and tick **Enforce HTTPS** once it's offered.
+3. At GoDaddy DNS, add `A` records for `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`. Also add a `CNAME` record for `www` → `dkempen98.github.io`.
+
+Links are root-relative, so the site only works at a domain root (the custom domain). It does not work at `dkempen98.github.io/smooth_transitions_stl_public_site/`.
+
 ## Shared preview (Docker)
 
 `docker compose up -d` serves `site/` from nginx (container `st_stl_public`) on `127.0.0.1:8894`. Drew's `st-drewlocal` Cloudflare tunnel (`~/.cloudflared/config-st-drewlocal.yml`) exposes it publicly at https://st-stl-public.drewssandboxenv.com. `site/` is mounted read-only, so a rebuild goes live immediately.
@@ -48,6 +58,7 @@ python3 -m http.server 8765 -d site
   - The Move: removed its last sentence (third-party mover bookings not included). The Sale: removed "Estimate includes the labor…" and fixed "coordinate" to "coordinated".
   - On service pages, the Services Scope sidebar is always expanded. Each service is a basic button, and the current page is highlighted. Mobile gets the same buttons.
   - The contact form submits nothing. "Draft Email" opens the visitor's own email app with a `mailto:` draft to the contact email. The draft has a subject plus the message, name, phone, email, timing and service.
+  - The Locations page has no map. That map needed the old site's Google Maps API key, so the location list now uses the full width.
   - The contact map is a keyless Google Maps embed. The original JavaScript map needed a domain-restricted API key.
 - Links that redirect or 404 on the app are repointed: `/staff/289` → Beth's staff page, the services category header → `/services/`, and `/page/...` → home.
 - Fonts still load from Adobe Typekit (`use.typekit.net/rfa8roa.css`). The kit may be domain-restricted, so add the new host to the kit or self-host the fonts.

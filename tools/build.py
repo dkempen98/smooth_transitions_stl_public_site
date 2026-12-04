@@ -132,7 +132,7 @@ def customize(html):
                   lambda m: '<hr><div style="text-align:center;margin:10px 0 30px"><h2>Worked With Us?<br><small>'
                             'We would love to hear about your experience</small></h2>' + review_button() + '</div>' + m.group(1),
                   html, count=1)
-    return trim_services(services_sidebar(contact_mailto(html)))
+    return locations_no_map(trim_services(services_sidebar(contact_mailto(html))))
 
 SVC_CSS = ('<style>ul li.svc-heading,ul li.svc-buttons{list-style:none;margin-left:0}'
            'ul li.svc-heading{padding:0 0 10px;font-size:16px;color:#1a2d2a}'
@@ -141,6 +141,20 @@ SVC_CSS = ('<style>ul li.svc-heading,ul li.svc-buttons{list-style:none;margin-le
            'transition:background .15s,color .15s}'
            'ul li.svc-buttons a.svc-btn.svc-btn:hover,ul li.svc-buttons a.svc-btn.svc-btn:focus,'
            'ul li.svc-buttons a.svc-btn.is-current{background:#18b89e;color:#fff}</style>')
+
+def locations_no_map(html):
+    """Locations page: drop the Google map (it needed the app's API key) and let the list use the full width."""
+    if 'id="map_canvas"' not in html:
+        return html
+    html, n1 = re.subn(r'<div class="large-7 columns hide-for-small-only map"\s*>\s*<div id="map_wrapper">.*?</div>\s*</div>\s*</div>',
+                       "", html, count=1, flags=re.S)
+    html, n2 = re.subn(r'<style>\s*/\* Set the size of the div element that contains the map \*/.*?</style>\s*<script>.*?</script>\s*'
+                       r'<script async defer src="https://maps\.googleapis\.com[^"]*">\s*</script>', "", html, count=1, flags=re.S)
+    html, n3 = re.subn(r'<div class="medium-7 columns hide-for-small-only"\s*>\s*&nbsp;\s*</div>', "", html, count=1)
+    html, n4 = re.subn(r'<div class="medium-4 columns small-12" style="height: 600px; overflow-y: scroll;">',
+                       '<div class="medium-12 columns">', html, count=1)
+    assert (n1, n2, n3, n4) == (1, 1, 1, 1), (n1, n2, n3, n4)
+    return re.sub(r'\s*onclick="locationClick\(\d+\)"', "", html)
 
 def services_sidebar(html):
     """Service pages: replace the collapsible Services Scope list with always-visible button links."""
